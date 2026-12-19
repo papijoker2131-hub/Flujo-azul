@@ -1,0 +1,29 @@
+<resources>
+    <string name="app_name">Flujo Azul</string>
+    <string name="nav_register">Registrar</string>
+    <string name="nav_movements">Movimientos</string>
+    <string name="nav_analytics">Gráficas</string>
+    <string name="auth_tagline">Control claro y elegante de tus ingresos y gastos</string>
+    <string name="auth_subtitle">Registra cada movimiento en segundos con preguntas guiadas, visualiza tus finanzas y exporta reportes a Excel.</string>
+    <string name="auth_sign_in_google">Continuar con Google</string>
+    <string name="auth_feature_sync">Respaldo seguro en la nube</string>
+    <string name="auth_feature_excel">Exportación ordenada a Excel (.xlsx)</string>
+    <string name="auth_feature_tips">Gráficas claras y consejos de ahorro</string>
+    <string name="step_type_title">¿Qué deseas registrar?</string>
+    <string name="step_type_subtitle">Toca una burbuja para comenzar</string>
+    <string name="type_income">Ingreso</string>
+    <string name="type_expense">Gasto</string>
+    <string name="step_amount_title_income">¿Cuánto ingresaste?</string>
+    <string name="step_amount_title_expense">¿Cuánto gastaste?</string>
+    <string name="step_category_title">¿En qué categoría?</string>
+    <string name="step_payment_title">¿Cómo fue el movimiento?</string>
+    <string name="note_hint">Nota opcional (ej. Súper semanal)</string>
+    <string name="btn_continue">Continuar</string>
+    <string name="btn_register_movement">Registrar movimiento</string>
+    <string name="btn_new_entry">Nuevo registro</string>
+    <string name="btn_view_movements">Ver movimientos</string>
+    <string name="export_excel">Exportar Excel</string>
+    <string name="settings_title">Preferencias financieras</string>
+    <string name="sign_out">Cerrar sesión</string>
+    <string name="save_changes">Guardar cambios</string>
+</resources>

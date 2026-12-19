@@ -1,0 +1,336 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidCategory(cat) {
+      return cat is string && cat in [
+        'COMIDA',
+        'CASA',
+        'ENTRETENIMIENTO',
+        'PAGOS_PENDIENTES',
+        'IMPREVISTOS',
+        'SALARIO',
+        'NEGOCIO',
+        'FREELANCE',
+        'REGALO',
+        'OTRO_INGRESO'
+      ];
+    }
+
+    function isValidPaymentMethod(pm) {
+      return pm is string && pm in ['EFECTIVO', 'TARJETA', 'TRANSFERENCIA'];
+    }
+
+    function isValidTransaction(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.userId == request.auth.uid &&
+             data.type is string &&
+             data.type in ['INCOME', 'EXPENSE'] &&
+             data.amountCents is int &&
+             data.amountCents > 0 &&
+             data.amountCents <= 99999999999 &&
+             isValidCategory(data.category) &&
+             isValidPaymentMethod(data.paymentMethod) &&
+             data.note is string &&
+             data.note.size() <= 200 &&
+             data.pendingPaid is bool &&
+             data.dateKey is string &&
+             data.dateKey.size() == 10 &&
+             data.dateKey.matches('^\\d{4}-\\d{2}-\\d{2}$') &&
+             data.timeLabel is string &&
+             data.timeLabel.size() == 5 &&
+             data.timeLabel.matches('^\\d{2}:\\d{2}$') &&
+             data.entryEpochMs is int &&
+             data.entryEpochMs > 0 &&
+             data.entryEpochMs <= 4102444800000 &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isValidSettings(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.userId == request.auth.uid &&
+             data.monthlyBudgetCents is int &&
+             data.monthlyBudgetCents >= 0 &&
+             data.monthlyBudgetCents <= 99999999999 &&
+             data.monthlySavingsGoalCents is int &&
+             data.monthlySavingsGoalCents >= 0 &&
+             data.monthlySavingsGoalCents <= 99999999999 &&
+             data.currencySymbol is string &&
+             data.currencySymbol.size() >= 1 &&
+             data.currencySymbol.size() <= 6 &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isValidSavingsChallenge(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.userId == request.auth.uid &&
+             data.tier is string &&
+             data.tier in ['SUAVE', 'EQUILIBRADO', 'META_ALTA'] &&
+             data.scaleMultiplier is int &&
+             data.scaleMultiplier in [1, 2, 5, 10, 20, 50] &&
+             data.completedCells is list &&
+             data.completedCells.size() <= 50 &&
+             (data.completedCells.size() == 0 || data.completedCells[0] is int) &&
+             data.savedTotalCents is int &&
+             data.savedTotalCents >= 0 &&
+             data.savedTotalCents <= 99999999999 &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isValidScheduledBill(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.userId == request.auth.uid &&
+             data.title is string &&
+             data.title.size() >= 1 &&
+             data.title.size() <= 60 &&
+             data.type is string &&
+             data.type in ['INCOME', 'EXPENSE'] &&
+             data.amountCents is int &&
+             data.amountCents > 0 &&
+             data.amountCents <= 99999999999 &&
+             isValidCategory(data.category) &&
+             isValidPaymentMethod(data.paymentMethod) &&
+             data.dayOfMonth is int &&
+             data.dayOfMonth >= 1 &&
+             data.dayOfMonth <= 31 &&
+             data.active is bool &&
+             data.note is string &&
+             data.note.size() <= 200 &&
+             data.lastPostedMonthKey is string &&
+             data.lastPostedMonthKey.size() <= 7 &&
+             (data.lastPostedMonthKey == '' || data.lastPostedMonthKey.matches('^\\d{4}-\\d{2}$')) &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isValidDebt(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.userId == request.auth.uid &&
+             data.direction is string &&
+             data.direction in ['OWED_TO_ME', 'I_OWE'] &&
+             data.personName is string &&
+             data.personName.size() >= 1 &&
+             data.personName.size() <= 60 &&
+             data.concept is string &&
+             data.concept.size() <= 100 &&
+             data.totalAmountCents is int &&
+             data.totalAmountCents > 0 &&
+             data.totalAmountCents <= 99999999999 &&
+             data.paidAmountCents is int &&
+             data.paidAmountCents >= 0 &&
+             data.paidAmountCents <= data.totalAmountCents &&
+             data.dueDateKey is string &&
+             data.dueDateKey.size() <= 10 &&
+             (data.dueDateKey == '' || data.dueDateKey.matches('^\\d{4}-\\d{2}-\\d{2}$')) &&
+             data.createdDateKey is string &&
+             data.createdDateKey.size() == 10 &&
+             data.createdDateKey.matches('^\\d{4}-\\d{2}-\\d{2}$') &&
+             isValidPaymentMethod(data.paymentMethod) &&
+             data.note is string &&
+             data.note.size() <= 200 &&
+             data.settled is bool &&
+             data.paymentHistory is list &&
+             data.paymentHistory.size() <= 50 &&
+             (data.paymentHistory.size() == 0 || data.paymentHistory[0] is string) &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    match /users/{userId}/transactions/{transactionId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(transactionId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(transactionId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'type', 'amountCents', 'category', 'paymentMethod',
+                         'note', 'pendingPaid', 'dateKey', 'timeLabel', 'entryEpochMs',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'type', 'amountCents', 'category', 'paymentMethod',
+                         'note', 'pendingPaid', 'dateKey', 'timeLabel', 'entryEpochMs',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidTransaction(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(transactionId) &&
+                       isValidTransaction(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'type', 'amountCents', 'category', 'paymentMethod', 'note',
+                         'pendingPaid', 'dateKey', 'timeLabel', 'entryEpochMs', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(transactionId);
+    }
+
+    match /users/{userId}/settings/{settingId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(settingId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(settingId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'monthlyBudgetCents', 'monthlySavingsGoalCents',
+                         'currencySymbol', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'monthlyBudgetCents', 'monthlySavingsGoalCents',
+                         'currencySymbol', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidSettings(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(settingId) &&
+                       isValidSettings(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'monthlyBudgetCents', 'monthlySavingsGoalCents',
+                         'currencySymbol', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(settingId);
+    }
+
+    match /users/{userId}/savings_challenge/{challengeId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(challengeId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(challengeId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'tier', 'scaleMultiplier', 'completedCells',
+                         'savedTotalCents', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'tier', 'scaleMultiplier', 'completedCells',
+                         'savedTotalCents', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidSavingsChallenge(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(challengeId) &&
+                       isValidSavingsChallenge(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'tier', 'scaleMultiplier', 'completedCells',
+                         'savedTotalCents', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(challengeId);
+    }
+
+    match /users/{userId}/scheduled_bills/{billId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(billId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(billId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'title', 'type', 'amountCents', 'category',
+                         'paymentMethod', 'dayOfMonth', 'active', 'note',
+                         'lastPostedMonthKey', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'title', 'type', 'amountCents', 'category',
+                         'paymentMethod', 'dayOfMonth', 'active', 'note',
+                         'lastPostedMonthKey', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidScheduledBill(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(billId) &&
+                       isValidScheduledBill(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'title', 'type', 'amountCents', 'category', 'paymentMethod',
+                         'dayOfMonth', 'active', 'note', 'lastPostedMonthKey', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(billId);
+    }
+
+    match /users/{userId}/debts/{debtId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(debtId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(debtId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'direction', 'personName', 'concept',
+                         'totalAmountCents', 'paidAmountCents', 'dueDateKey',
+                         'createdDateKey', 'paymentMethod', 'note', 'settled',
+                         'paymentHistory', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'direction', 'personName', 'concept',
+                         'totalAmountCents', 'paidAmountCents', 'dueDateKey',
+                         'createdDateKey', 'paymentMethod', 'note', 'settled',
+                         'paymentHistory', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidDebt(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(debtId) &&
+                       isValidDebt(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'direction', 'personName', 'concept', 'totalAmountCents',
+                         'paidAmountCents', 'dueDateKey', 'paymentMethod', 'note',
+                         'settled', 'paymentHistory', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(debtId);
+    }
+  }
+}

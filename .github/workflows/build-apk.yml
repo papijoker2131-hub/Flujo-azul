@@ -1,0 +1,57 @@
+name: Compilar APK de Flujo Azul
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar codigo del proyecto
+        uses: actions/checkout@v4
+
+      - name: Configurar Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Configurar Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Instalar plataforma Android 37
+        run: |
+          yes | sdkmanager --licenses > /dev/null 2>&1 || true
+          sdkmanager "platform-tools" "platforms;android-37.0" "build-tools;37.0.0" || true
+
+      - name: Restaurar clave de firma de Firebase
+        run: |
+          if [ -f debug.keystore.base64 ]; then
+            base64 -d debug.keystore.base64 > debug.keystore
+            echo "debug.keystore restaurado correctamente."
+          else
+            echo "::error::No se encontro debug.keystore.base64 en la raiz del proyecto."
+            exit 1
+          fi
+
+      - name: Configurar cache de Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Dar permiso de ejecucion a gradlew
+        run: chmod +x gradlew
+
+      - name: Compilar APK universal (debug)
+        run: ./gradlew :app:assembleDebug --no-daemon
+
+      - name: Renombrar APK
+        run: cp app/build/outputs/apk/debug/app-debug.apk FlujoAzul.apk
+
+      - name: Subir FlujoAzul.apk para descargar
+        uses: actions/upload-artifact@v4
+        with:
+          name: FlujoAzul-APK
+          path: FlujoAzul.apk
+          retention-days: 30

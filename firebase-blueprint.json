@@ -1,0 +1,120 @@
+{
+  "entities": {
+    "Transaction": {
+      "title": "Transaction",
+      "description": "A user-owned income or expense movement recorded via the guided entry flow.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Authenticated owner UID matching request.auth.uid." },
+        "type": { "type": "string", "enum": ["INCOME", "EXPENSE"], "description": "Movement type." },
+        "amountCents": { "type": "integer", "description": "Positive monetary amount in integer cents." },
+        "category": {
+          "type": "string",
+          "enum": ["COMIDA", "CASA", "ENTRETENIMIENTO", "PAGOS_PENDIENTES", "IMPREVISTOS", "SALARIO", "NEGOCIO", "FREELANCE", "REGALO", "OTRO_INGRESO"]
+        },
+        "paymentMethod": { "type": "string", "enum": ["EFECTIVO", "TARJETA", "TRANSFERENCIA"] },
+        "note": { "type": "string" },
+        "pendingPaid": { "type": "boolean" },
+        "dateKey": { "type": "string" },
+        "timeLabel": { "type": "string" },
+        "entryEpochMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server creation timestamp; clients submit FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server update timestamp; clients submit FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "type", "amountCents", "category", "paymentMethod", "note", "pendingPaid", "dateKey", "timeLabel", "entryEpochMs", "createdAt", "updatedAt"]
+    },
+    "UserBudgetSettings": {
+      "title": "UserBudgetSettings",
+      "description": "Per-user budget, savings goal, and display currency settings.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "monthlyBudgetCents": { "type": "integer" },
+        "monthlySavingsGoalCents": { "type": "integer" },
+        "currencySymbol": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "monthlyBudgetCents", "monthlySavingsGoalCents", "currencySymbol", "createdAt", "updatedAt"]
+    },
+    "SavingsChallenge": {
+      "title": "SavingsChallenge",
+      "description": "Interactive Pick-a-Number Flexible Envelope savings grid progress.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "tier": { "type": "string", "enum": ["SUAVE", "EQUILIBRADO", "META_ALTA"] },
+        "scaleMultiplier": { "type": "integer", "description": "Multiplier applied to each envelope unit (1, 5, or 10)." },
+        "completedCells": { "type": "array", "description": "Completed envelope indices (bounded <= 50)." },
+        "savedTotalCents": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "tier", "scaleMultiplier", "completedCells", "savedTotalCents", "createdAt", "updatedAt"]
+    },
+    "ScheduledBill": {
+      "title": "ScheduledBill",
+      "description": "Monthly recurring scheduled expense or income that auto-posts on its due day.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "type": { "type": "string", "enum": ["INCOME", "EXPENSE"] },
+        "amountCents": { "type": "integer" },
+        "category": { "type": "string" },
+        "paymentMethod": { "type": "string", "enum": ["EFECTIVO", "TARJETA", "TRANSFERENCIA"] },
+        "dayOfMonth": { "type": "integer" },
+        "active": { "type": "boolean" },
+        "note": { "type": "string" },
+        "lastPostedMonthKey": { "type": "string", "description": "Empty or yyyy-MM indicating the last month auto-posted." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "type", "amountCents", "category", "paymentMethod", "dayOfMonth", "active", "note", "lastPostedMonthKey", "createdAt", "updatedAt"]
+    },
+    "DebtRecord": {
+      "title": "DebtRecord",
+      "description": "Personal debt or loan owed to the user with proportional and full payment tracking.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "direction": { "type": "string", "enum": ["OWED_TO_ME", "I_OWE"] },
+        "personName": { "type": "string" },
+        "concept": { "type": "string" },
+        "totalAmountCents": { "type": "integer" },
+        "paidAmountCents": { "type": "integer" },
+        "dueDateKey": { "type": "string" },
+        "createdDateKey": { "type": "string" },
+        "paymentMethod": { "type": "string", "enum": ["EFECTIVO", "TARJETA", "TRANSFERENCIA"] },
+        "note": { "type": "string" },
+        "settled": { "type": "boolean" },
+        "paymentHistory": { "type": "array", "description": "Bounded payment log entries (max 50)." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "direction", "personName", "concept", "totalAmountCents", "paidAmountCents", "dueDateKey", "createdDateKey", "paymentMethod", "note", "settled", "paymentHistory", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/transactions/{transactionId}": {
+      "schema": { "$ref": "#/entities/Transaction" },
+      "description": "User-owned income and expense movements."
+    },
+    "/users/{userId}/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/UserBudgetSettings" },
+      "description": "User-owned financial preferences (document id: preferences)."
+    },
+    "/users/{userId}/savings_challenge/{challengeId}": {
+      "schema": { "$ref": "#/entities/SavingsChallenge" },
+      "description": "User-owned interactive savings challenge progress (document id: active)."
+    },
+    "/users/{userId}/scheduled_bills/{billId}": {
+      "schema": { "$ref": "#/entities/ScheduledBill" },
+      "description": "User-owned recurring monthly scheduled payments/income."
+    },
+    "/users/{userId}/debts/{debtId}": {
+      "schema": { "$ref": "#/entities/DebtRecord" },
+      "description": "User-owned debts and loans receivable with partial/full payments."
+    }
+  }
+}

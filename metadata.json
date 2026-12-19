@@ -1,0 +1,6 @@
+{
+  "name": "Flujo Azul",
+  "description": "Registro intuitivo de ingresos y gastos con asistente guiado, filtros, gráficas, consejos financieros y exportación a Excel.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
